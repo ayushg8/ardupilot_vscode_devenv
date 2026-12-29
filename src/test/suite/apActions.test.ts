@@ -6,7 +6,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as sinon from 'sinon';
 import { spawnSync } from 'child_process';
-import { apActionItem, apActionsProvider, setActiveConfiguration, activeConfiguration, activeLaunchConfig } from '../../apActions';
+import { apActionItem, apActionsProvider, setActiveConfiguration, activeConfiguration, activeLaunchConfig, activeUploadTask } from '../../apActions';
 import { APTaskProvider, ArdupilotTaskDefinition } from '../../taskProvider';
 import { ProgramUtils } from '../../apProgramUtils';
 import { apTerminalMonitor } from '../../apTerminalMonitor';
@@ -511,6 +511,47 @@ suite('apActions Test Suite', () => {
 				task: mockSITLTask,
 				terminate: () => {}
 			};
+		});
+
+		test('clears the previous upload task before looking up the new configuration', async () => {
+			mockHardwareTask.definition.overrideEnabled = true;
+			const upload = { ...mockHardwareTask, name: 'Hardware Task-upload' };
+			const fetched = Promise.resolve([upload]);
+			const fetchTasks = sandbox.stub(vscode.tasks, 'fetchTasks').returns(fetched);
+			setActiveConfiguration(mockHardwareTask);
+			await fetched;
+			assert.strictEqual(activeUploadTask, upload);
+
+			const nextUpload = { ...upload, name: 'Other Task-upload' };
+			const next = Promise.resolve([upload, nextUpload]);
+			fetchTasks.returns(next);
+			setActiveConfiguration({ ...mockHardwareTask, name: 'Other Task' });
+			assert.strictEqual(activeUploadTask, undefined);
+			await next;
+			assert.strictEqual(activeUploadTask, nextUpload);
+		});
+
+		test('ignores a late upload lookup after reselecting the same task', async () => {
+			mockHardwareTask.definition.overrideEnabled = true;
+			mockSITLTask.definition.overrideEnabled = true;
+			const upload = { ...mockHardwareTask, name: 'Hardware Task-upload' };
+			let finishFirst!: (tasks: vscode.Task[]) => void;
+			const first = new Promise<vscode.Task[]>(resolve => { finishFirst = resolve; });
+			const second = Promise.resolve([upload]);
+			const fetchTasks = sandbox.stub(vscode.tasks, 'fetchTasks');
+			fetchTasks.onFirstCall().returns(first);
+			fetchTasks.onSecondCall().returns(second);
+
+			setActiveConfiguration(mockHardwareTask);
+			setActiveConfiguration(mockHardwareTask);
+			await second;
+			assert.strictEqual(activeUploadTask, upload);
+			finishFirst([]);
+			await first;
+			assert.strictEqual(activeUploadTask, upload);
+
+			setActiveConfiguration(mockSITLTask);
+			assert.strictEqual(activeUploadTask, undefined);
 		});
 
 		suite('SITL Configuration Tests', () => {

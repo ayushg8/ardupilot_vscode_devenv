@@ -42,6 +42,7 @@ interface LaunchConfiguration {
 export let activeConfiguration: vscode.Task | undefined;
 export let activeUploadTask: vscode.Task | undefined;
 export let activeLaunchConfig: LaunchConfiguration | null;
+let uploadTaskGeneration = 0;
 
 // Optional pre-set tasks for clean and distclean
 let presetCleanTask: vscode.Task | undefined;
@@ -62,6 +63,8 @@ export function setActiveConfiguration(task: vscode.Task): void {
 		return;
 	}
 	activeConfiguration = task;
+	activeUploadTask = undefined;
+	const generation = ++uploadTaskGeneration;
 	// Notify other views that configuration changed - prefer soft refresh in listeners
 	vscode.commands.executeCommand('apActions.configChanged');
 	// After successful build, create matching launch configuration
@@ -71,7 +74,12 @@ export function setActiveConfiguration(task: vscode.Task): void {
 		if (!isSITL)	{
 			// find appropriate upload task
 			vscode.tasks.fetchTasks().then(tasks => {
-				activeUploadTask = tasks.find(task => task.name === `${activeConfiguration?.name}-upload`);
+				// A later selection may have started a new lookup, even for the same task.
+				if (generation === uploadTaskGeneration) {
+					activeUploadTask = tasks.find(candidate => candidate.name === `${task.name}-upload`);
+				}
+			}, error => {
+				new apLog('setActiveConfiguration').log(`Error finding upload task: ${error}`);
 			});
 		}
 		// Only create launch config and update properties for non-override tasks
