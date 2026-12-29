@@ -395,7 +395,7 @@
 							
 							{#if tool.id === 'PYTHON'}
 								<button class="config-button select-interpreter-btn" on:click={selectPythonInterpreter}>
-									Select Interpreter
+									Select Version
 								</button>
 							{:else}
 								<button class="config-button config-path-btn" on:click={() => configureToolPath(tool.id, tool.name)}>

@@ -786,10 +786,10 @@ export class apActionsProvider implements vscode.TreeDataProvider<apActionItem> 
 				));
 				actionItems.push(new apActionItem(
 					this,
-					'Clean',
+					'Clean Build Artifacts',
 					vscode.TreeItemCollapsibleState.None,
 					'clean',
-					'Clean build artifacts'
+					'Remove build outputs for the configured board and keep the Waf configuration'
 				));
 
 				// Add Upload action for hardware configurations or Run for SITL
@@ -819,10 +819,10 @@ export class apActionsProvider implements vscode.TreeDataProvider<apActionItem> 
 		// Add Distclean actions always (independent of activeConfiguration)
 		actionItems.push(new apActionItem(
 			this,
-			'Distclean',
+			'Clean All Builds and Waf Config (Distclean)',
 			vscode.TreeItemCollapsibleState.None,
 			'distclean',
-			'Full clean of ArduPilot build outputs'
+			'Remove all build outputs and the Waf configuration'
 		));
 
 		return Promise.resolve(actionItems);

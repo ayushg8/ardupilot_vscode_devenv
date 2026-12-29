@@ -294,7 +294,7 @@
       },
       {
         "command": "apActions.distclean",
-        "title": "Distclean Build Artifacts",
+        "title": "Clean All Builds and Waf Config (Distclean)",
         "icon": "$(clear-all)"
       },
       {
